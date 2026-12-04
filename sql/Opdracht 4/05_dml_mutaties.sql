@@ -1,25 +1,18 @@
--- Opdracht 4 - Campus EventDesk
+-- DML mutaties Opdracht 4.
+-- Opnieuw aanmelden na annulering, betalen en bevestigen.
+-- Tijdelijke testrecords worden aan het eind verwijderd.
+
 USE [CampusEventDesk_Opdracht4];
 GO
 
 SET XACT_ABORT ON;
 GO
-
--- Mutatielog voor het registreren van uitgevoerde bewerkingen
-
-DECLARE @MutatieLog TABLE
-(
-    mutatievolgorde INT IDENTITY(1,1),
-    mutatie NVARCHAR(100),
-    aantalRijen INT
-);
-
 DECLARE @aantalRijen INT;
 
 BEGIN TRY
     BEGIN TRANSACTION;
 
-    -- Controle van de uitgangssituatie
+    -- Controle uitgangssituatie
 
     IF NOT EXISTS
     (
@@ -48,16 +41,20 @@ BEGIN TRY
             1;
     END;
 
-    -- D01: INSERT Aanmelding
-        INSERT INTO dbo.Aanmelding
-        (aanmeldingId, aanmelddatum, status,
-         reserveringVervaltOp, persoonId,
-         activiteitId, deelnamevormId)
+    -- 1 INSERT Aanmelding
+    INSERT INTO dbo.Aanmelding
+        (aanmeldingId,
+        aanmelddatum,
+        status,
+         reserveringVervaltOp,
+         persoonId,
+         activiteitId,
+         deelnamevormId)
     SELECT
         'AM019',
-        CONVERT(DATE, '2026-10-23', 23),
+        '2026-10-23',
         'betaling_in_afwachting',
-        CONVERT(DATETIME2(0), '2026-10-24T17:00:00', 126),
+        '2026-10-24T17:00:00',
         P.persoonId,
         A.activiteitId,
         D.deelnamevormId
@@ -77,17 +74,15 @@ BEGIN TRY
             1;
     END;
 
-    INSERT INTO @MutatieLog (mutatie, aantalRijen)
-    VALUES (N'INSERT Aanmelding AM019', @aantalRijen);
+    SELECT N'INSERT Aanmelding AM019' AS mutatie,
+           @aantalRijen AS aantalRijen;
 
-    -- D02: INSERT Betaling
-        INSERT INTO dbo.Betaling
-        (betalingId, aanmeldingId, bedrag, betaalstatus)
+    -- 2 INSERT Betaling
+    INSERT INTO dbo.Betaling
+        (betalingId, aanmeldingId)
     SELECT
         'B012',
-        A.aanmeldingId,
-        25.00,
-        'in_behandeling'
+        A.aanmeldingId
     FROM dbo.Aanmelding AS A
     WHERE A.aanmeldingId = 'AM019'
       AND A.status = 'betaling_in_afwachting';
@@ -101,11 +96,11 @@ BEGIN TRY
             1;
     END;
 
-    INSERT INTO @MutatieLog (mutatie, aantalRijen)
-    VALUES (N'INSERT Betaling B012', @aantalRijen);
+    SELECT N'INSERT Betaling B012' AS mutatie,
+           @aantalRijen AS aantalRijen;
 
-    -- D03: UPDATE Betaling
-        UPDATE B
+    -- 3 UPDATE Betaling
+    UPDATE B
     SET betaalstatus = 'betaald'
     FROM dbo.Betaling AS B
     INNER JOIN dbo.Aanmelding AS A
@@ -123,11 +118,11 @@ BEGIN TRY
             1;
     END;
 
-    INSERT INTO @MutatieLog (mutatie, aantalRijen)
-    VALUES (N'UPDATE Betaling B012 naar betaald', @aantalRijen);
+    SELECT N'UPDATE Betaling B012 naar betaald' AS mutatie,
+           @aantalRijen AS aantalRijen;
 
-    -- D04: UPDATE Aanmelding
-        UPDATE A
+    -- 4 UPDATE Aanmelding
+    UPDATE A
     SET
         status = 'bevestigd',
         reserveringVervaltOp = NULL
@@ -147,10 +142,10 @@ BEGIN TRY
             1;
     END;
 
-    INSERT INTO @MutatieLog (mutatie, aantalRijen)
-    VALUES (N'UPDATE Aanmelding AM019 naar bevestigd', @aantalRijen);
+    SELECT N'UPDATE Aanmelding AM019 naar bevestigd' AS mutatie,
+           @aantalRijen AS aantalRijen;
 
-        -- Tussentijdse controle na INSERT en UPDATE
+    -- Tussentijdse controle na INSERT en UPDATE
 
     SELECT
         A.aanmeldingId,
@@ -159,7 +154,6 @@ BEGIN TRY
         A.status AS aanmeldstatus,
         A.reserveringVervaltOp,
         B.betalingId,
-        B.bedrag,
         B.betaalstatus
     FROM dbo.Aanmelding AS A
     INNER JOIN dbo.Betaling AS B
@@ -167,8 +161,8 @@ BEGIN TRY
     WHERE A.aanmeldingId = 'AM019'
       AND B.betalingId = 'B012';
 
-    -- D05: DELETE Betaling
-        DELETE B
+    -- 5 DELETE Betaling
+    DELETE B
     FROM dbo.Betaling AS B
     INNER JOIN dbo.Aanmelding AS A
         ON A.aanmeldingId = B.aanmeldingId
@@ -184,11 +178,11 @@ BEGIN TRY
             1;
     END;
 
-    INSERT INTO @MutatieLog (mutatie, aantalRijen)
-    VALUES (N'DELETE Betaling B012', @aantalRijen);
+    SELECT N'DELETE Betaling B012' AS mutatie,
+           @aantalRijen AS aantalRijen;
 
-    -- D06: DELETE Aanmelding
-        DELETE A
+    -- 6 DELETE Aanmelding
+    DELETE A
     FROM dbo.Aanmelding AS A
     INNER JOIN dbo.Persoon AS P
         ON P.persoonId = A.persoonId
@@ -205,14 +199,10 @@ BEGIN TRY
             1;
     END;
 
-    INSERT INTO @MutatieLog (mutatie, aantalRijen)
-    VALUES (N'DELETE Aanmelding AM019', @aantalRijen);
+    SELECT N'DELETE Aanmelding AM019' AS mutatie,
+           @aantalRijen AS aantalRijen;
 
     COMMIT TRANSACTION;
-
-    SELECT mutatie, aantalRijen
-    FROM @MutatieLog
-    ORDER BY mutatievolgorde;
 
 END TRY
 BEGIN CATCH
