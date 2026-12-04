@@ -12,6 +12,7 @@ BEGIN TRY
        OR EXISTS (SELECT 1 FROM dbo.Activiteitsvorm)
        OR EXISTS (SELECT 1 FROM dbo.DeelnameVorm)
        OR EXISTS (SELECT 1 FROM dbo.Persoon)
+       OR EXISTS (SELECT 1 FROM dbo.ContactKanaal)
        OR EXISTS (SELECT 1 FROM dbo.Activiteit)
        OR EXISTS (SELECT 1 FROM dbo.ActiviteitMoment)
        OR EXISTS (SELECT 1 FROM dbo.Aanmelding)
@@ -22,38 +23,32 @@ BEGIN TRY
             1;
     END;
 
-    -- INSERT-statements 
-    -- 1. Testdata Locatie
+
+    -- 1 Testdata Locatie
 
     INSERT INTO dbo.Locatie
         (locatieId, aanduiding)
     VALUES
-        (N'L01', N'Gebouw A - lokaal 1.01'),
         (N'L02', N'Aula'),
-        (N'L03', N'ICT-lab 2.14'),
         (N'L04', N'Innovatielab');
 
-
--- 2. Testdata Activiteitsvorm
+    -- 2 Testdata Activiteitsvorm
 
     INSERT INTO dbo.Activiteitsvorm
         (activiteitsvormId, naam)
     VALUES
-        (N'AV01', N'workshop'),
         (N'AV02', N'gastlezing'),
-        (N'AV03', N'meerdaagse training'),
         (N'AV04', N'hybride bijeenkomst');
 
-        -- 3. Testdata DeelnameVorm
+    -- 3 Testdata DeelnameVorm
 
     INSERT INTO dbo.DeelnameVorm
         (deelnamevormId, naam)
     VALUES
         (N'DV01', N'gratis'),
-        (N'DV02', N'early bird'),
         (N'DV03', N'betaald');
 
--- 4. Testdata Persoon
+    -- 4 Testdata Persoon
 
     INSERT INTO dbo.Persoon
         (persoonId, naam, typeDeelnemer, studentnummer,
@@ -62,130 +57,54 @@ BEGIN TRY
         (N'P001', N'Nora de Vries', N'StudentDeelnemer',
          N'S26001', NULL, NULL),
 
-        (N'P002', N'Yassin El Amrani', N'StudentDeelnemer',
-         N'S26002', NULL, NULL),
-
-        (N'P003', N'Mila Jansen', N'MedewerkerDeelnemer',
-         NULL, N'M26001', NULL),
-
-        (N'P004', N'Amir Rahimi', N'ExterneDeelnemer',
-         NULL, NULL, N'TechLab'),
-
         (N'P005', N'Lisa de Boer', N'MedewerkerDeelnemer',
          NULL, N'M26002', NULL),
 
         (N'P006', N'Noah Peters', N'ExterneDeelnemer',
          NULL, NULL, N'DataCo');
-         
--- 5. Testdata Activiteit
- INSERT INTO dbo.Activiteit
+
+    -- 5 Testdata Activiteit
+    -- DEFAULT vult publicatieStatus in met concept.
+    INSERT INTO dbo.Activiteit
         (activiteitId, code, titel, beschrijving, capaciteit,
          publicatieStatus, locatieId, activiteitsvormId,
          vervolgActiviteitId)
     VALUES
         (N'A02', N'EVT002', N'Onderzoeksgastlezing',
          N'Gastlezing over praktijkgericht onderzoek',
-         80, N'concept', N'L02', N'AV02', NULL),
-
-        (N'A03', N'EVT003', N'Softwaretraining',
-         N'Meerdaagse training softwareontwikkeling',
-         25, N'concept', N'L03', N'AV03', NULL),
+         80, DEFAULT, N'L02', N'AV02', NULL),
 
         (N'A04', N'EVT004', N'Hybride AI-sessie',
          N'Hybride bijeenkomst over AI in onderwijs en onderzoek',
-         2, N'concept', N'L04', N'AV04', NULL),
+         2, DEFAULT, N'L04', N'AV04', NULL);
 
-        (N'A05', N'EVT005', N'Nieuwe dataworkshop',
-         N'Concept voor een toekomstige workshop over data',
-         20, N'concept', N'L03', N'AV01', NULL),
-
-        (N'A06', N'EVT006', N'Cybersecurityworkshop',
-         N'Praktische introductie in digitale veiligheid',
-         12, N'concept', N'L01', N'AV01', NULL);
-
-
-    -- Activiteit met een verwijzing naar vervolgactiviteit A06
-
-    INSERT INTO dbo.Activiteit
-        (activiteitId, code, titel, beschrijving, capaciteit,
-         publicatieStatus, locatieId, activiteitsvormId,
-         vervolgActiviteitId)
-    VALUES
-        (N'A01', N'EVT001', N'AI-workshop',
-         N'Introductie in AI-toepassingen',
-         30, N'concept', N'L01', N'AV01', N'A06');
-
--- 6. Testdata ActiviteitMoment
+    -- 6 Testdata ActiviteitMoment
 
     INSERT INTO dbo.ActiviteitMoment
         (momentId, startDatumTijd, eindDatumTijd, activiteitId)
     VALUES
-        (N'M01', N'2026-11-10T09:00:00',
-         N'2026-11-10T12:00:00', N'A01'),
 
         (N'M02', N'2026-11-15T14:00:00',
          N'2026-11-15T16:00:00', N'A02'),
 
-        (N'M03', N'2026-11-20T09:00:00',
-         N'2026-11-20T16:00:00', N'A03'),
-
-        (N'M04', N'2026-11-21T09:00:00',
-         N'2026-11-21T16:00:00', N'A03'),
-
-        (N'M05', N'2026-11-22T09:00:00',
-         N'2026-11-22T16:00:00', N'A03'),
-
         (N'M06', N'2026-12-01T10:00:00',
-         N'2026-12-01T13:00:00', N'A04'),
+         N'2026-12-01T13:00:00', N'A04');
 
-        (N'M07', N'2026-12-12T13:00:00',
-         N'2026-12-12T16:00:00', N'A06');
-
-          -- Publiceren nadat de activiteitmomenten zijn toegevoegd
+    -- Publiceren nadat de activiteitmomenten zijn toegevoegd
 
     UPDATE dbo.Activiteit
     SET publicatieStatus = 'gepubliceerd'
     WHERE activiteitId IN
     (
-        'A01', 'A02', 'A03', 'A04', 'A06'
+        'A02', 'A04'
     );
 
-
--- 7. Testdata Aanmelding
+    -- 7 Testdata Aanmelding
 
     INSERT INTO dbo.Aanmelding
         (aanmeldingId, aanmelddatum, status, reserveringVervaltOp,
          persoonId, activiteitId, deelnamevormId)
     VALUES
-        (N'AM001', N'2026-09-20', N'geannuleerd', NULL,
-         N'P001', N'A01', N'DV01'),
-
-        (N'AM002', N'2026-09-21', N'bevestigd', NULL,
-         N'P002', N'A01', N'DV02'),
-
-        (N'AM003', N'2026-09-22', N'bevestigd', NULL,
-         N'P003', N'A01', N'DV03'),
-
-        (N'AM004', N'2026-09-23', N'bevestigd', NULL,
-         N'P004', N'A01', N'DV03'),
-
-        (N'AM005', N'2026-09-24', N'bevestigd', NULL,
-         N'P001', N'A02', N'DV01'),
-
-        (N'AM006', N'2026-09-25', N'bevestigd', NULL,
-         N'P003', N'A02', N'DV02'),
-
-        (N'AM007', N'2026-09-26', N'bevestigd', NULL,
-         N'P005', N'A02', N'DV03'),
-
-        (N'AM008', N'2026-09-27', N'bevestigd', NULL,
-         N'P002', N'A03', N'DV01'),
-
-        (N'AM009', N'2026-09-28', N'bevestigd', NULL,
-         N'P004', N'A03', N'DV02'),
-
-        (N'AM010', N'2026-09-29', N'bevestigd', NULL,
-         N'P006', N'A03', N'DV03'),
 
         (N'AM011', N'2026-09-30', N'bevestigd', NULL,
          N'P001', N'A04', N'DV01'),
@@ -193,40 +112,22 @@ BEGIN TRY
         (N'AM012', N'2026-10-01', N'bevestigd', NULL,
          N'P005', N'A04', N'DV03'),
 
-        (N'AM013', N'2026-10-02', N'bevestigd', NULL,
-         N'P001', N'A01', N'DV01'),
-
-        (N'AM014', N'2026-10-03', N'wachtlijst', NULL,
-         N'P006', N'A04', N'DV01'),
-
-        (N'AM015', N'2026-10-22', N'betaling_in_afwachting',
-         N'2026-11-05T18:00:00', N'P003', N'A06', N'DV03'),
-
         (N'AM016', N'2026-10-04', N'geannuleerd', NULL,
-         N'P006', N'A02', N'DV03'),
+         N'P006', N'A02', N'DV03');
 
-        (N'AM017', N'2026-10-05', N'geannuleerd', NULL,
-         N'P004', N'A02', N'DV03'),
-
-        (N'AM018', N'2026-10-06', N'wachtlijst', NULL,
-         N'P002', N'A04', N'DV01');
-
-          -- 8. Testdata Betaling
-           INSERT INTO dbo.Betaling
-        (betalingId, aanmeldingId, bedrag, betaalstatus)
+    -- 8 Testdata Betaling
+    INSERT INTO dbo.Betaling
+        (betalingId, aanmeldingId, betaalstatus)
     VALUES
-        (N'B001', N'AM002', 15.00, N'betaald'),
-        (N'B002', N'AM003', 25.00, N'betaald'),
-        (N'B003', N'AM004', 25.00, N'betaald'),
-        (N'B004', N'AM006', 10.00, N'betaald'),
-        (N'B005', N'AM007', 20.00, N'betaald'),
-        (N'B006', N'AM009', 40.00, N'betaald'),
-        (N'B007', N'AM010', 60.00, N'betaald'),
-        (N'B008', N'AM012', 30.00, N'betaald'),
-        (N'B009', N'AM015', 25.00, N'in_behandeling'),
-        (N'B010', N'AM016', 20.00, N'mislukt'),
-        (N'B011', N'AM017', 20.00, N'terugbetaald');
+        (N'B008', N'AM012', N'betaald'),
+        (N'B010', N'AM016', N'mislukt');
 
+    -- 9 Testdata ContactKanaal
+    INSERT INTO dbo.ContactKanaal
+        (contactkanaalId, soort, waarde, persoonId)
+    VALUES
+        (N'CK01', N'e-mail', N'nora.devries@example.nl', N'P001'),
+        (N'CK02', N'telefoon', N'0611111111', N'P001');
 
 
     COMMIT TRANSACTION;
