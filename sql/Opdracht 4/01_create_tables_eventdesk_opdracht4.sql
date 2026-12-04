@@ -1,16 +1,33 @@
+-- Fysiek databaseontwerp Opdracht 4.
+
+
 USE [master];
 GO
 
-IF DB_ID(N'CampusEventDesk_Opdracht4') IS NULL
+IF DB_ID(N'CampusEventDesk_Opdracht4') IS NOT NULL
 BEGIN
-    CREATE DATABASE [CampusEventDesk_Opdracht4];
+    THROW 51000, N'Database CampusEventDesk_Opdracht4 bestaat al.', 1;
 END;
+GO
+
+CREATE DATABASE [CampusEventDesk_Opdracht4];
 GO
 
 USE [CampusEventDesk_Opdracht4];
 GO
 
--- 1. Locatie
+-- sessie-instellingen voor de gefilterde unieke index.
+
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET QUOTED_IDENTIFIER ON;
+SET NUMERIC_ROUNDABORT OFF;
+GO
+
+-- 1 Locatie
 
 CREATE TABLE dbo.Locatie
 (
@@ -22,7 +39,7 @@ CREATE TABLE dbo.Locatie
 );
 GO
 
--- 2. Activiteitsvorm
+-- 2 Activiteitsvorm
 
 CREATE TABLE dbo.Activiteitsvorm
 (
@@ -37,7 +54,7 @@ CREATE TABLE dbo.Activiteitsvorm
 );
 GO
 
--- 3. DeelnameVorm
+-- 3 DeelnameVorm
 
 CREATE TABLE dbo.DeelnameVorm
 (
@@ -52,7 +69,7 @@ CREATE TABLE dbo.DeelnameVorm
 );
 GO
 
--- 4. Persoon
+-- 4 Persoon
 
 CREATE TABLE dbo.Persoon
 (
@@ -96,7 +113,7 @@ CREATE TABLE dbo.Persoon
 );
 GO
 
--- 5. Activiteit
+-- 5 Activiteit
 
 CREATE TABLE dbo.Activiteit
 (
@@ -105,7 +122,9 @@ CREATE TABLE dbo.Activiteit
     titel NVARCHAR(100) NOT NULL,
     beschrijving NVARCHAR(255) NOT NULL,
     capaciteit INT NOT NULL,
-    publicatieStatus VARCHAR(20) NOT NULL,
+    publicatieStatus VARCHAR(20) NOT NULL
+        CONSTRAINT DF_Activiteit_PublicatieStatus
+        DEFAULT 'concept',
     locatieId VARCHAR(10) NOT NULL,
     activiteitsvormId VARCHAR(10) NOT NULL,
     vervolgActiviteitId VARCHAR(10) NULL,
@@ -152,7 +171,7 @@ CREATE TABLE dbo.Activiteit
 );
 GO
 
--- 6. ActiviteitMoment
+-- 6 ActiviteitMoment
 
 CREATE TABLE dbo.ActiviteitMoment
 (
@@ -175,12 +194,14 @@ CREATE TABLE dbo.ActiviteitMoment
 );
 GO
 
--- 7. Aanmelding
+-- 7 Aanmelding
 
 CREATE TABLE dbo.Aanmelding
 (
     aanmeldingId VARCHAR(10) NOT NULL,
-    aanmelddatum DATE NOT NULL,
+    aanmelddatum DATE NOT NULL
+        CONSTRAINT DF_Aanmelding_Aanmelddatum
+        DEFAULT GETDATE(),
     status VARCHAR(30) NOT NULL,
     reserveringVervaltOp DATETIME2(0) NULL,
     persoonId VARCHAR(10) NOT NULL,
@@ -229,14 +250,15 @@ CREATE TABLE dbo.Aanmelding
 );
 GO
 
--- 8. Betaling
+-- 8 Betaling
 
 CREATE TABLE dbo.Betaling
 (
     betalingId VARCHAR(10) NOT NULL,
     aanmeldingId VARCHAR(10) NOT NULL,
-    bedrag DECIMAL(10,2) NOT NULL,
-    betaalstatus VARCHAR(30) NOT NULL,
+    betaalstatus VARCHAR(30) NOT NULL
+        CONSTRAINT DF_Betaling_Betaalstatus
+        DEFAULT 'in_behandeling',
 
     CONSTRAINT PK_Betaling
         PRIMARY KEY (betalingId),
@@ -249,9 +271,6 @@ CREATE TABLE dbo.Betaling
         REFERENCES dbo.Aanmelding (aanmeldingId)
         ON DELETE NO ACTION
         ON UPDATE NO ACTION,
-
-    CONSTRAINT CK_Betaling_Bedrag
-        CHECK (bedrag > 0),
 
     CONSTRAINT CK_Betaling_Status
         CHECK
@@ -267,7 +286,7 @@ CREATE TABLE dbo.Betaling
 );
 GO
 
--- 9. Gefilterde unieke index
+-- 9 Gefilterde unieke index
 
 CREATE UNIQUE INDEX UX_Aanmelding_EenActievePoging
 ON dbo.Aanmelding (persoonId, activiteitId)
@@ -279,7 +298,7 @@ WHERE status IN
 );
 GO
 
--- 10. Trigger-> publiceren vereist minimaal een moment
+-- 10 Trigger-> publiceren vereist minimaal een moment
 
 CREATE TRIGGER dbo.TR_Activiteit_PublicatieMoment
 ON dbo.Activiteit
@@ -307,7 +326,7 @@ BEGIN
 END;
 GO
 
--- 11. Trigger behoud minimaal eenn publicatiemoment
+-- 11Trigger behoud minimaal eenn publicatiemoment
 
 CREATE TRIGGER dbo.TR_ActiviteitMoment_BehoudPublicatie
 ON dbo.ActiviteitMoment
@@ -335,4 +354,22 @@ BEGIN
             1;
     END;
 END;
+GO
+
+-- ContactKanaal uit het 3NF model van Opdracht 3
+
+CREATE TABLE dbo.ContactKanaal (
+    contactkanaalId VARCHAR(10) NOT NULL PRIMARY KEY,
+    soort NVARCHAR(40) NOT NULL,
+    waarde NVARCHAR(150) NOT NULL,
+    persoonId VARCHAR(10) NOT NULL
+        REFERENCES dbo.Persoon(persoonId),
+
+    CONSTRAINT UQ_ContactKanaal UNIQUE (
+        persoonId,
+        soort,
+        waarde
+    )
+);
+
 GO
