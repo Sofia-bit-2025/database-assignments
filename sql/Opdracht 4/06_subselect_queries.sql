@@ -1,9 +1,7 @@
--- Opdracht 4 - Campus EventDesk
 USE [CampusEventDesk_Opdracht4];
 GO
 
-
-
+-- 1  Subselect WHERE IN
 -- Welke activiteiten hebben minimaal één aanmelding?
 
 SELECT
@@ -19,8 +17,8 @@ WHERE A.activiteitId IN
 ORDER BY A.activiteitId;
 GO
 
-
--- Welke activiteiten hebben geen aanmeldingen?
+-- 2 Subselect WHERE NOT IN
+-- Welke activiteiten hebben geen bevestigde aanmeldingen?
 
 SELECT
     A.activiteitId,
@@ -31,13 +29,12 @@ WHERE A.activiteitId NOT IN
 (
     SELECT AM.activiteitId
     FROM dbo.Aanmelding AS AM
-    WHERE AM.activiteitId IS NOT NULL
+    WHERE AM.activiteitId IS NOT NULL AND AM.status = 'bevestigd'
 )
 ORDER BY A.activiteitId;
 GO
 
-
-
+-- 3 Subselect FROM en COALESCE
 -- Hoeveel aanmeldingen heeft iedere activiteit?
 
 SELECT
@@ -58,9 +55,7 @@ LEFT JOIN
 ORDER BY A.activiteitId;
 GO
 
-
-
-
+-- 4 Scalar subselect SELECT
 -- Hoeveel geplande momenten heeft iedere activiteit?
 
 SELECT
@@ -76,8 +71,7 @@ FROM dbo.Activiteit AS A
 ORDER BY A.activiteitId;
 GO
 
-
-
+-- 5Scalar subselect WHERE
 -- Welke activiteiten hebben een bovengemiddelde capaciteit?
 
 SELECT
@@ -94,8 +88,7 @@ WHERE A.capaciteit >
 ORDER BY A.capaciteit DESC;
 GO
 
-
-
+-- 6 Gecorreleerde subselect EXISTS
 -- Welke personen hebben minimaal één betaalde betaling?
 
 SELECT
