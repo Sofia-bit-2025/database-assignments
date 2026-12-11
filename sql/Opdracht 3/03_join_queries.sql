@@ -22,6 +22,12 @@ INNER JOIN dbo.Activiteit AS A
 ORDER BY AM.aanmeldingId;
 GO
 
+
+
+
+
+
+
 -- Vraag 2:
 -- Welke deelnamevorm hoort bij iedere aanmelding?
 SELECT
@@ -40,6 +46,11 @@ INNER JOIN dbo.DeelnameVorm AS DV
     ON AM.deelnamevormId = DV.deelnamevormId
 ORDER BY AM.aanmeldingId;
 GO
+
+
+
+
+
 
 -- Vraag 3:
 -- Welke activiteiten hebben geplande momenten
@@ -62,6 +73,8 @@ INNER JOIN dbo.ActiviteitMoment AS M
 ORDER BY A.code, M.startDatumTijd, M.momentId;
 GO
 
+
+
 -- Vraag 4:
 -- Welke activiteiten hebben aanmeldingen
 -- inclusief activiteiten waar  niemand is voor aangemeld?
@@ -76,6 +89,8 @@ LEFT JOIN dbo.Aanmelding AS AM
     ON A.activiteitId = AM.activiteitId
 ORDER BY A.code, AM.aanmeldingId;
 GO
+
+
 
 -- Vraag 5:
 -- Welke aanmeldingen hebben wel of geen betaling
@@ -128,6 +143,7 @@ LEFT JOIN dbo.Aanmelding AS AM
 GROUP BY A.activiteitId, A.code, A.titel
 ORDER BY A.code;
 GO
+
 
 -- vraag 8:
 -- Welke deelnamevormen hebben meer dan drie aanmeldpogingen
