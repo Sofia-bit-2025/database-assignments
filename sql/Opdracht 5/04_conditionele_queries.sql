@@ -3,97 +3,88 @@
 USE [CampusEventDesk_Opdracht5];
 GO
 
--- 1 Geef van iedere persoon het e mailadres.
+-- COALESCE
 
-SELECT P.persoonId,
-       P.naam,
-       COALESCE(C.waarde, N'Geen e-mailadres') AS emailadres
-FROM dbo.Persoon P
-LEFT JOIN dbo.ContactKanaal C
-    ON P.persoonId = C.persoonId
-    AND C.soort = N'e-mail'
-ORDER BY P.persoonId;
+-- 1 Contactoverzicht
+SELECT P.naam, C.soort, COALESCE(C.waarde, 'Geen contactgegevens') AS contact
+FROM Persoon P
+LEFT JOIN ContactKanaal C
+ON P.persoonId = C.persoonId;
 
--- 2 Geef van iedere persoon het telefoonnummer.
+-- 2 Betaaloverzicht
+SELECT A.aanmeldingId, A.status, COALESCE(B.betaalstatus, 'Geen betaling geregistreerd') AS betaalstatus
+FROM Aanmelding A
+LEFT JOIN Betaling B
+ON A.aanmeldingId = B.aanmeldingId;
 
-SELECT P.persoonId,
-       P.naam,
-       COALESCE(C.waarde, N'Geen telefoonnummer') AS telefoonnummer
-FROM dbo.Persoon P
-LEFT JOIN dbo.ContactKanaal C
-    ON P.persoonId = C.persoonId
-    AND C.soort = N'telefoon'
-ORDER BY P.persoonId;
+-- 3 Deelnemerskenmerk
+SELECT naam, typeDeelnemer, COALESCE(studentnummer, medewerkernummer, externeOrganisatieNaam) AS deelnemerskenmerk
+FROM Persoon;
 
 GO
 
--- 3 Geef per activiteit aan of er nog plaatsen beschikbaar zijn.
+-- IIF
 
-SELECT A.activiteitId,
-       A.titel,
-       A.capaciteit,
-       COUNT(AM.aanmeldingId) AS aantalBezettePlaatsen,
-       IIF(COUNT(AM.aanmeldingId) >= A.capaciteit,
-           N'Volgeboekt', N'Beschikbaar') AS beschikbaarheid
-FROM dbo.Activiteit A
-LEFT JOIN dbo.Aanmelding AM
-    ON A.activiteitId = AM.activiteitId
-    AND AM.status IN ('bevestigd', 'betaling_in_afwachting')
+-- 4 Contactcontrole
+SELECT naam, IIF(persoonId IN (SELECT persoonId FROM ContactKanaal), 'Aanwezig', 'Ontbreekt') AS contactstatus
+FROM Persoon;
+
+-- 5 Betaalcontrole
+SELECT betalingId, aanmeldingId, betaalstatus, IIF(betaalstatus = 'betaald', 'Ja', 'Nee') AS isBetaald
+FROM Betaling;
+
+-- 6 Annuleringscontrole
+SELECT aanmeldingId, status, IIF(status = 'geannuleerd', 'Ja', 'Nee') AS isGeannuleerd
+FROM Aanmelding;
+
+-- 7 Aantal aanmeldingen
+SELECT P.naam, IIF(COUNT(A.aanmeldingId) > 1, 'Meerdere aanmeldingen', CAST(COUNT(A.aanmeldingId) AS VARCHAR(10))) AS aantal_aanmeldingen
+FROM Persoon P
+LEFT JOIN Aanmelding A
+ON P.persoonId = A.persoonId
+GROUP BY P.persoonId, P.naam;
+
+GO
+
+-- CASE
+
+-- 8 Capaciteitscontrole
+SELECT A.titel, A.capaciteit, COUNT(AM.aanmeldingId) AS bezetting, CASE
+    WHEN COUNT(AM.aanmeldingId) >= A.capaciteit THEN N'Volgeboekt'
+    WHEN COUNT(AM.aanmeldingId) = 0 THEN N'Geen bezetting'
+    ELSE N'Plaats beschikbaar'
+END AS capaciteitsstatus
+FROM Activiteit A
+LEFT JOIN Aanmelding AM
+ON A.activiteitId = AM.activiteitId
+AND AM.status IN ('bevestigd', 'betaling_in_afwachting')
 GROUP BY A.activiteitId, A.titel, A.capaciteit
 ORDER BY A.activiteitId;
 
--- 4 Geef per aanmelding aan of de deelname gratis of betaald is.
-
-SELECT AM.aanmeldingId,
-       DV.naam AS deelnamevorm,
-       IIF(DV.naam = N'gratis',
-           N'Gratis deelname', N'Betaalde deelname') AS categorie
-FROM dbo.Aanmelding AM
-INNER JOIN dbo.DeelnameVorm DV
-    ON AM.deelnamevormId = DV.deelnamevormId
+-- 9 Betalingscontrole
+SELECT AM.aanmeldingId, B.betaalstatus, CASE
+    WHEN B.betaalstatus = 'betaald' THEN N'Betaling voltooid'
+    WHEN B.betaalstatus = 'mislukt' THEN N'Betaling mislukt'
+    WHEN B.betaalstatus = 'in_behandeling' THEN N'Betaling wordt verwerkt'
+    WHEN B.betaalstatus = 'terugbetaald' THEN N'Betaling teruggeboekt'
+    WHEN B.betalingId IS NULL THEN N'Geen betaling geregistreerd'
+    ELSE N'Status onbekend'
+END AS betaalinformatie
+FROM Aanmelding AM
+LEFT JOIN Betaling B
+ON AM.aanmeldingId = B.aanmeldingId
 ORDER BY AM.aanmeldingId;
 
-GO
-
--- 5 Classificeer de status van iedere aanmelding.
-
-SELECT AM.aanmeldingId,
-       AM.status,
-       CASE
-           WHEN AM.status = 'wachtlijst'
-               THEN N'Op wachtlijst'
-           WHEN AM.status = 'betaling_in_afwachting'
-               THEN N'Wacht op betaling'
-           WHEN AM.status = 'bevestigd'
-               THEN N'Definitief aangemeld'
-           WHEN AM.status = 'geannuleerd'
-               THEN N'Geannuleerd'
-           ELSE N'Status onbekend'
-       END AS aanmeldinformatie
-FROM dbo.Aanmelding AM
-ORDER BY AM.aanmeldingId;
-
--- 6 Classificeer de betaalstatus van iedere aanmelding.
-
-SELECT AM.aanmeldingId,
-       B.betalingId,
-       B.betaalstatus,
-       CASE
-           WHEN B.betaalstatus = 'betaald'
-               THEN N'Betaling voltooid'
-           WHEN B.betaalstatus = 'mislukt'
-               THEN N'Betaling mislukt'
-           WHEN B.betaalstatus = 'in_behandeling'
-               THEN N'Betaling wordt verwerkt'
-           WHEN B.betaalstatus = 'terugbetaald'
-               THEN N'Betaling teruggeboekt'
-           WHEN B.betalingId IS NULL
-               THEN N'Geen betaling geregistreerd'
-           ELSE N'Status onbekend'
-       END AS betaalinformatie
-FROM dbo.Aanmelding AM
-LEFT JOIN dbo.Betaling B
-    ON AM.aanmeldingId = B.aanmeldingId
-ORDER BY AM.aanmeldingId;
+-- 10 Bereikbaarheid
+SELECT P.naam, COUNT(DISTINCT C.soort) AS aantalContactsoorten, CASE
+    WHEN COUNT(DISTINCT C.soort) = 0 THEN N'Geen contactmogelijkheden'
+    WHEN COUNT(DISTINCT C.soort) = 1 THEN N'Een contactmogelijkheid'
+    ELSE N'Meerdere contactmogelijkheden'
+END AS bereikbaarheid
+FROM Persoon P
+LEFT JOIN ContactKanaal C
+ON P.persoonId = C.persoonId
+GROUP BY P.persoonId, P.naam
+ORDER BY P.persoonId;
 
 GO
