@@ -1,79 +1,64 @@
--- UNION-queries Opdracht 5
-
 USE [CampusEventDesk_Opdracht5];
 GO
 
--- 7 Combineer de drie deelnemertypen.
-
-SELECT P.persoonId,
-       P.naam,
-       N'Student' AS deelnemertype,
-       P.studentnummer AS kenmerk
-FROM dbo.Persoon P
-WHERE P.typeDeelnemer = 'StudentDeelnemer'
+-- 1 Deelnemersoverzicht
+SELECT persoonId, naam, typeDeelnemer, studentnummer AS kenmerk
+FROM Persoon
+WHERE typeDeelnemer = 'StudentDeelnemer'
 
 UNION ALL
 
-SELECT P.persoonId,
-       P.naam,
-       N'Medewerker',
-       P.medewerkernummer
-FROM dbo.Persoon P
-WHERE P.typeDeelnemer = 'MedewerkerDeelnemer'
+SELECT persoonId, naam, typeDeelnemer, medewerkernummer
+FROM Persoon
+WHERE typeDeelnemer = 'MedewerkerDeelnemer'
 
 UNION ALL
 
-SELECT P.persoonId,
-       P.naam,
-       N'Extern',
-       P.externeOrganisatieNaam
-FROM dbo.Persoon P
-WHERE P.typeDeelnemer = 'ExterneDeelnemer'
-
+SELECT persoonId, naam, typeDeelnemer, externeOrganisatieNaam
+FROM Persoon
+WHERE typeDeelnemer = 'ExterneDeelnemer'
 ORDER BY persoonId;
 
--- 8 Combineer gastlezingen en hybride bijeenkomsten.
-
-SELECT A.activiteitId,
-       A.titel,
-       AV.naam AS activiteitsvorm
-FROM dbo.Activiteit A
-INNER JOIN dbo.Activiteitsvorm AV
-    ON A.activiteitsvormId = AV.activiteitsvormId
-WHERE AV.naam = N'gastlezing'
+-- 2 Activiteitenoverzicht
+SELECT A.activiteitId, A.titel, V.naam AS activiteitsvorm, A.capaciteit
+FROM Activiteit A
+JOIN Activiteitsvorm V
+ON A.activiteitsvormId = V.activiteitsvormId
+WHERE V.naam = 'gastlezing'
 
 UNION ALL
 
-SELECT A.activiteitId,
-       A.titel,
-       AV.naam
-FROM dbo.Activiteit A
-INNER JOIN dbo.Activiteitsvorm AV
-    ON A.activiteitsvormId = AV.activiteitsvormId
-WHERE AV.naam = N'hybride bijeenkomst'
+SELECT A.activiteitId, A.titel, V.naam, A.capaciteit
+FROM Activiteit A
+JOIN Activiteitsvorm V
+ON A.activiteitsvormId = V.activiteitsvormId
+WHERE V.naam = 'hybride bijeenkomst'
 
+UNION ALL
+
+SELECT A.activiteitId, A.titel, V.naam, A.capaciteit
+FROM Activiteit A
+JOIN Activiteitsvorm V
+ON A.activiteitsvormId = V.activiteitsvormId
+WHERE V.naam = 'workshop'
 ORDER BY activiteitId;
 
--- 9 Geef unieke personen voor opvolging.
-
-SELECT P.persoonId,
-       P.naam
-FROM dbo.Persoon P
-INNER JOIN dbo.Aanmelding AM
-    ON P.persoonId = AM.persoonId
-WHERE AM.status = 'wachtlijst'
+-- 3 Capaciteitscontrolelijst
+SELECT A.activiteitId, A.titel, A.capaciteit
+FROM Activiteit A
+JOIN Aanmelding AM
+ON A.activiteitId = AM.activiteitId
+WHERE AM.status IN ('bevestigd', 'betaling_in_afwachting')
+GROUP BY A.activiteitId, A.titel, A.capaciteit
+HAVING COUNT(AM.aanmeldingId) >= A.capaciteit
 
 UNION
 
-SELECT P.persoonId,
-       P.naam
-FROM dbo.Persoon P
-INNER JOIN dbo.Aanmelding AM
-    ON P.persoonId = AM.persoonId
-INNER JOIN dbo.Betaling B
-    ON AM.aanmeldingId = B.aanmeldingId
-WHERE B.betaalstatus = 'mislukt'
-
-ORDER BY persoonId;
+SELECT A.activiteitId, A.titel, A.capaciteit
+FROM Activiteit A
+JOIN Aanmelding AM
+ON A.activiteitId = AM.activiteitId
+WHERE AM.status = 'wachtlijst'
+ORDER BY activiteitId;
 
 GO
