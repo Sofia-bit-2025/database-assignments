@@ -1,6 +1,9 @@
 USE [CampusEventDesk_Opdracht5];
 GO
 
+SET QUOTED_IDENTIFIER ON;
+GO
+
 SET XACT_ABORT ON;
 GO
 
