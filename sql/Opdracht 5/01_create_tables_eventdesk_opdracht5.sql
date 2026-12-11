@@ -1,5 +1,4 @@
--- basis Opdracht 5 overgenomen uit Opdracht 4.
--- Eenmalig uitvoeren .
+
 
 USE [master];
 GO
@@ -326,7 +325,7 @@ BEGIN
 END;
 GO
 
--- 11 Trigger behoud minimaal eenn publicatiemoment
+-- 11 Trigger houdt minimaal eenn publicatiemoment
 
 CREATE TRIGGER dbo.TR_ActiviteitMoment_BehoudPublicatie
 ON dbo.ActiviteitMoment
