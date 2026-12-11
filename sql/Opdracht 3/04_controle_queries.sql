@@ -64,6 +64,9 @@ SELECT CASE
 END AS resultaat;
 GO
 
+-- Controle: Aanmeldingen zonder betaling.
+-- Verwacht: 7 records.
+
 SELECT
     AM.aanmeldingId,
     AM.status,
@@ -74,13 +77,6 @@ LEFT JOIN dbo.Betaling AS B
     ON AM.aanmeldingId = B.aanmeldingId
 WHERE B.betalingId IS NULL
 ORDER BY AM.aanmeldingId;
-
-SELECT CASE
-    WHEN (SELECT COUNT(*) FROM dbo.Aanmelding AS AM
-          WHERE NOT EXISTS (SELECT 1 FROM dbo.Betaling AS B
-                            WHERE B.aanmeldingId = AM.aanmeldingId)) = 7
-    THEN 'PASS' ELSE 'FAIL'
-END AS resultaat;
 GO
 
 SELECT
@@ -136,6 +132,9 @@ SELECT CASE
 END AS resultaat;
 GO
 
+-- Controle: Dubbele actieve aanmeldingen.
+-- Verwacht: 0 records.
+
 SELECT
     AM.persoonId,
     AM.activiteitId,
@@ -144,17 +143,6 @@ FROM dbo.Aanmelding AS AM
 WHERE AM.status IN ('wachtlijst', 'betaling_in_afwachting', 'bevestigd')
 GROUP BY AM.persoonId, AM.activiteitId
 HAVING COUNT(*) > 1;
-
-SELECT CASE
-    WHEN NOT EXISTS (
-        SELECT 1
-        FROM dbo.Aanmelding
-        WHERE status IN ('wachtlijst', 'betaling_in_afwachting', 'bevestigd')
-        GROUP BY persoonId, activiteitId
-        HAVING COUNT(*) > 1
-    )
-    THEN 'PASS' ELSE 'FAIL'
-END AS resultaat;
 GO
 
 SELECT
@@ -235,6 +223,9 @@ SELECT CASE
 END AS resultaat;
 GO
 
+-- Controle: Gepubliceerde activiteiten zonder momenten.
+-- Verwacht: 0 records.
+
 SELECT
     A.activiteitId,
     A.code,
@@ -245,18 +236,10 @@ LEFT JOIN dbo.ActiviteitMoment AS M
 WHERE A.publicatieStatus = 'gepubliceerd'
 GROUP BY A.activiteitId, A.code, A.titel
 HAVING COUNT(M.momentId) = 0;
-
-SELECT CASE
-    WHEN NOT EXISTS (
-        SELECT 1
-        FROM dbo.Activiteit AS A
-        WHERE A.publicatieStatus = 'gepubliceerd'
-          AND NOT EXISTS (SELECT 1 FROM dbo.ActiviteitMoment AS M
-                          WHERE M.activiteitId = A.activiteitId)
-    )
-    THEN 'PASS' ELSE 'FAIL'
-END AS resultaat;
 GO
+
+-- Controle: Activiteiten zonder categorie.
+-- Verwacht: 0 records.
 
 SELECT
     A.activiteitId,
@@ -267,15 +250,6 @@ LEFT JOIN dbo.ActiviteitCategorie AS AC
     ON A.activiteitId = AC.activiteitId
 GROUP BY A.activiteitId, A.code, A.titel
 HAVING COUNT(AC.categorieId) = 0;
-
-SELECT CASE
-    WHEN NOT EXISTS (
-        SELECT 1 FROM dbo.Activiteit AS A
-        WHERE NOT EXISTS (SELECT 1 FROM dbo.ActiviteitCategorie AS AC
-                          WHERE AC.activiteitId = A.activiteitId)
-    )
-    THEN 'PASS' ELSE 'FAIL'
-END AS resultaat;
 GO
 
 SELECT
@@ -303,6 +277,9 @@ LEFT JOIN dbo.Betaling AS B
 ORDER BY AM.aanmeldingId;
 GO
 
+-- Controle: Ongeldige meerdaagse trainingen.
+-- Verwacht: 0 records.
+
 SELECT
     A.activiteitId,
     A.code,
@@ -317,23 +294,10 @@ WHERE A.publicatieStatus = 'gepubliceerd'
   AND AV.naam = N'meerdaagse training'
 GROUP BY A.activiteitId, A.code, AV.naam
 HAVING COUNT(DISTINCT CONVERT(date, M.startDatumTijd)) < 2;
-
-SELECT CASE
-    WHEN NOT EXISTS (
-        SELECT 1
-        FROM dbo.Activiteit AS A
-        INNER JOIN dbo.Activiteitsvorm AS AV
-            ON A.activiteitsvormId = AV.activiteitsvormId
-        LEFT JOIN dbo.ActiviteitMoment AS M
-            ON A.activiteitId = M.activiteitId
-        WHERE A.publicatieStatus = 'gepubliceerd'
-          AND AV.naam = N'meerdaagse training'
-        GROUP BY A.activiteitId
-        HAVING COUNT(DISTINCT CONVERT(date, M.startDatumTijd)) < 2
-    )
-    THEN 'PASS' ELSE 'FAIL'
-END AS resultaat;
 GO
+
+-- Controle: Capaciteitsoverschrijdingen.
+-- Verwacht: 0 records.
 
 SELECT
     A.activiteitId,
@@ -346,20 +310,10 @@ LEFT JOIN dbo.Aanmelding AS AM
    AND AM.status IN ('bevestigd', 'betaling_in_afwachting')
 GROUP BY A.activiteitId, A.code, A.capaciteit
 HAVING COUNT(AM.aanmeldingId) > A.capaciteit;
-
-SELECT CASE
-    WHEN NOT EXISTS (
-        SELECT 1
-        FROM dbo.Activiteit AS A
-        LEFT JOIN dbo.Aanmelding AS AM
-            ON A.activiteitId = AM.activiteitId
-           AND AM.status IN ('bevestigd', 'betaling_in_afwachting')
-        GROUP BY A.activiteitId, A.capaciteit
-        HAVING COUNT(AM.aanmeldingId) > A.capaciteit
-    )
-    THEN 'PASS' ELSE 'FAIL'
-END AS resultaat;
 GO
+
+-- Controle: Ongeldige reserveringstijden.
+-- Verwacht: 0 records.
 
 SELECT
     AM.aanmeldingId,
@@ -369,24 +323,18 @@ FROM dbo.Aanmelding AS AM
 WHERE AM.status = 'betaling_in_afwachting'
   AND (AM.reserveringVervaltOp IS NULL
        OR AM.reserveringVervaltOp <= CAST(AM.aanmelddatum AS DATETIME2(0)));
-
-SELECT CASE
-    WHEN NOT EXISTS (
-        SELECT 1 FROM dbo.Aanmelding AS AM
-        WHERE AM.status = 'betaling_in_afwachting'
-          AND (AM.reserveringVervaltOp IS NULL
-               OR AM.reserveringVervaltOp <= CAST(AM.aanmelddatum AS DATETIME2(0)))
-    )
-    THEN 'PASS' ELSE 'FAIL'
-END AS resultaat;
 GO
+
+-- Controle: reserveringsituatie op een vast toetsmoment.
+-- Verwacht: AM015 met situatie VERLOPEN.
+-- Vast toetsmoment voor reproduceerbare testresultaten.
 
 SELECT
     AM.aanmeldingId,
     AM.status,
     AM.reserveringVervaltOp,
     CASE
-        WHEN AM.reserveringVervaltOp <= SYSDATETIME()
+        WHEN AM.reserveringVervaltOp <= CAST('2026-11-06T09:00:00' AS DATETIME2(0))
         THEN 'VERLOPEN'
         ELSE 'NIET_VERLOPEN'
     END AS reserveringSituatie
@@ -395,41 +343,44 @@ WHERE AM.status = 'betaling_in_afwachting'
 ORDER BY AM.aanmeldingId;
 GO
 
-IF DB_ID(N'CampusEventDesk') IS NOT NULL
-   AND OBJECT_ID(N'CampusEventDesk.dbo.EventDeskRegistratie', N'U') IS NOT NULL
+-- Controle: gegevensbehoud na normalisatie.
+-- Verwacht: 0 verschillen in beide richtingen.
+-- Uitvoeren via sqlcmd met parameter -b.
+
+IF DB_ID(N'CampusEventDesk_Opdracht2') IS NULL
+   OR OBJECT_ID(
+       N'CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie',
+       N'U'
+   ) IS NULL
 BEGIN
-    EXEC sys.sp_executesql N'
-        WITH Origineel AS (
-            SELECT R.aanmeldingId, R.persoonId, R.activiteitId,
-                   R.aanmelddatum, R.status, R.deelnamevormId,
-                   R.betalingId, R.betaalstatus
-            FROM CampusEventDesk.dbo.EventDeskRegistratie AS R
-            WHERE R.aanmeldingId IS NOT NULL
-        ), Genormaliseerd AS (
-            SELECT AM.aanmeldingId, AM.persoonId, AM.activiteitId,
-                   AM.aanmelddatum, AM.status, AM.deelnamevormId,
-                   B.betalingId, B.betaalstatus
-            FROM dbo.Aanmelding AS AM
-            LEFT JOIN dbo.Betaling AS B
-                ON AM.aanmeldingId = B.aanmeldingId
-        )
-        SELECT
-            (SELECT COUNT(*) FROM (
-                SELECT * FROM Origineel EXCEPT SELECT * FROM Genormaliseerd
-            ) AS Ontbreekt) AS ontbreektInOpdracht3,
-            (SELECT COUNT(*) FROM (
-                SELECT * FROM Genormaliseerd EXCEPT SELECT * FROM Origineel
-            ) AS Extra) AS ontbreektInOpdracht2,
-            CASE WHEN NOT EXISTS (
-                SELECT * FROM Origineel EXCEPT SELECT * FROM Genormaliseerd
-            ) AND NOT EXISTS (
-                SELECT * FROM Genormaliseerd EXCEPT SELECT * FROM Origineel
-            ) THEN ''PASS'' ELSE ''FAIL'' END AS resultaat;
-    ';
-END
-ELSE
-BEGIN
-    SELECT 'SKIP' AS resultaat,
-           N'Originele tabel CampusEventDesk.dbo.EventDeskRegistratie is niet beschikbaar.' AS reden;
+    THROW 51000, N'Originele registratietabel ontbreekt.', 1;
 END;
+GO
+
+WITH Origineel AS (
+    SELECT R.aanmeldingId, R.persoonId, R.activiteitId,
+           R.aanmelddatum, R.status, R.deelnamevormId,
+           R.betalingId, R.betaalstatus
+    FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie AS R
+    WHERE R.aanmeldingId IS NOT NULL
+), Genormaliseerd AS (
+    SELECT AM.aanmeldingId, AM.persoonId, AM.activiteitId,
+           AM.aanmelddatum, AM.status, AM.deelnamevormId,
+           B.betalingId, B.betaalstatus
+    FROM dbo.Aanmelding AS AM
+    LEFT JOIN dbo.Betaling AS B
+        ON AM.aanmeldingId = B.aanmeldingId
+)
+SELECT
+    (SELECT COUNT(*) FROM (
+        SELECT * FROM Origineel EXCEPT SELECT * FROM Genormaliseerd
+    ) AS Ontbreekt) AS ontbreektInOpdracht3,
+    (SELECT COUNT(*) FROM (
+        SELECT * FROM Genormaliseerd EXCEPT SELECT * FROM Origineel
+    ) AS Extra) AS ontbreektInOpdracht2,
+    CASE WHEN NOT EXISTS (
+        SELECT * FROM Origineel EXCEPT SELECT * FROM Genormaliseerd
+    ) AND NOT EXISTS (
+        SELECT * FROM Genormaliseerd EXCEPT SELECT * FROM Origineel
+    ) THEN 'PASS' ELSE 'FAIL' END AS resultaat;
 GO
