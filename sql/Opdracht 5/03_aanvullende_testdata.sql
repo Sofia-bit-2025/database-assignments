@@ -2,6 +2,9 @@
 USE [CampusEventDesk_Opdracht5];
 GO
 
+SET QUOTED_IDENTIFIER ON;
+GO
+
     INSERT INTO dbo.Aanmelding
         (aanmeldingId, aanmelddatum, status, reserveringVervaltOp,
          persoonId, activiteitId, deelnamevormId)
@@ -57,6 +60,23 @@ INSERT INTO dbo.Betaling (betalingId, aanmeldingId, betaalstatus)
 VALUES
     ('B013', 'AM020', 'in_behandeling'),
     ('B014', 'AM021', 'terugbetaald');
+
+COMMIT TRANSACTION;
+GO
+
+-- Deelnamevorm early bird toevoegen
+SET QUOTED_IDENTIFIER ON;
+SET XACT_ABORT ON;
+
+BEGIN TRANSACTION;
+
+INSERT INTO dbo.DeelnameVorm (deelnamevormId, naam)
+VALUES ('DV02', N'early bird');
+
+UPDATE dbo.Aanmelding
+SET deelnamevormId = 'DV02'
+WHERE aanmeldingId = 'AM012'
+AND deelnamevormId = 'DV03';
 
 COMMIT TRANSACTION;
 GO
