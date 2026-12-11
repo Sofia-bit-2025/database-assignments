@@ -1,12 +1,27 @@
+-- Eenmalig uitvoeren via sqlcmd met parameter -b.
+-- Stop wanneer de database al bestaat.
+
+USE master;
+GO
 
 IF DB_ID(N'CampusEventDesk_Opdracht3') IS NOT NULL
-    THROW 51000, N'Testdatabase bestaat al. Maak een bewuste back-up voordat je opnieuw begint.', 1;
+    THROW 51000, N'Database bestaat al. Maak eerst een back-up.', 1;
 GO
 
 CREATE DATABASE CampusEventDesk_Opdracht3;
 GO
 
 USE CampusEventDesk_Opdracht3;
+GO
+
+-- Vereiste sessie-instellingen voor de gefilterde index.
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET QUOTED_IDENTIFIER ON;
+SET NUMERIC_ROUNDABORT OFF;
 GO
 
 CREATE TABLE dbo.Organisatie (
@@ -222,4 +237,3 @@ WHERE status IN (
     'bevestigd'
 );
 GO
-
