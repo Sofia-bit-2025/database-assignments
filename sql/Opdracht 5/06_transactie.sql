@@ -158,3 +158,8 @@ BEGIN CATCH
 
 END CATCH;
 GO
+
+
+SELECT *
+FROM dbo.Aanmelding
+WHERE aanmeldingId IN ('AM016', 'AM019');
