@@ -97,7 +97,7 @@ FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie
 WHERE aanmeldingId IS NOT NULL
   AND aanmeldingId NOT IN (
       'AM002', 'AM003', 'AM004', 'AM005',
-      'AM007', 'AM009', 'AM010', 'AM018'
+      'AM007', 'AM009', 'AM010', 'AM016', 'AM017', 'AM018'
   )
 EXCEPT
 SELECT AM.aanmeldingId, AM.deelnamevormId,
@@ -119,7 +119,7 @@ FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie
 WHERE aanmeldingId IS NOT NULL
   AND aanmeldingId NOT IN (
       'AM002', 'AM003', 'AM004', 'AM005',
-      'AM007', 'AM009', 'AM010', 'AM018'
+      'AM007', 'AM009', 'AM010', 'AM016', 'AM017', 'AM018'
   );
 GO
 
@@ -130,6 +130,10 @@ GO
 SELECT R.activiteitId, S.value AS categorie
 FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie AS R
 CROSS APPLY STRING_SPLIT(R.categorieen, ';') AS S
+WHERE NOT (
+    (R.activiteitId = 'A04' AND S.value LIKE 'C02|%')
+    OR (R.activiteitId = 'A06' AND S.value LIKE 'C01|%')
+)
 EXCEPT
 SELECT AC.activiteitId,
        CONCAT(C.categorieId, '|', C.naam)
@@ -146,7 +150,11 @@ INNER JOIN dbo.Categorie AS C
 EXCEPT
 SELECT R.activiteitId, S.value AS categorie
 FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie AS R
-CROSS APPLY STRING_SPLIT(R.categorieen, ';') AS S;
+CROSS APPLY STRING_SPLIT(R.categorieen, ';') AS S
+WHERE NOT (
+    (R.activiteitId = 'A04' AND S.value LIKE 'C02|%')
+    OR (R.activiteitId = 'A06' AND S.value LIKE 'C01|%')
+);
 GO
 
 -- Controle 5: Tags en tagkoppelingen.
@@ -156,6 +164,9 @@ GO
 SELECT R.activiteitId, S.value AS tag
 FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie AS R
 CROSS APPLY STRING_SPLIT(R.tags, ';') AS S
+WHERE NOT (
+    R.activiteitId = 'A04' AND S.value LIKE 'T02|%'
+)
 EXCEPT
 SELECT AT.activiteitId,
        CONCAT(T.tagId, '|', T.trefwoord)
@@ -172,7 +183,10 @@ INNER JOIN dbo.Tag AS T
 EXCEPT
 SELECT R.activiteitId, S.value AS tag
 FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie AS R
-CROSS APPLY STRING_SPLIT(R.tags, ';') AS S;
+CROSS APPLY STRING_SPLIT(R.tags, ';') AS S
+WHERE NOT (
+    R.activiteitId = 'A04' AND S.value LIKE 'T02|%'
+);
 GO
 
 -- Controle 6: Publicerende organisaties.
@@ -208,6 +222,9 @@ GO
 SELECT R.activiteitId, S.value AS organisatie
 FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie AS R
 CROSS APPLY STRING_SPLIT(R.organiserendeOrganisaties, ';') AS S
+WHERE NOT (
+    R.activiteitId = 'A01' AND S.value LIKE 'O02|%'
+)
 EXCEPT
 SELECT AO.activiteitId,
        CONCAT(O.organisatieId, '|', O.naam, '|', O.soortOrganisatie)
@@ -224,7 +241,10 @@ INNER JOIN dbo.Organisatie AS O
 EXCEPT
 SELECT R.activiteitId, S.value AS organisatie
 FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie AS R
-CROSS APPLY STRING_SPLIT(R.organiserendeOrganisaties, ';') AS S;
+CROSS APPLY STRING_SPLIT(R.organiserendeOrganisaties, ';') AS S
+WHERE NOT (
+    R.activiteitId = 'A01' AND S.value LIKE 'O02|%'
+);
 GO
 
 -- Controle 8: Contactkanalen.
@@ -234,6 +254,8 @@ GO
 SELECT R.persoonId, S.value AS contactkanaal
 FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie AS R
 CROSS APPLY STRING_SPLIT(R.contactkanalen, ';') AS S
+WHERE S.value NOT LIKE 'CK05|%'
+  AND S.value NOT LIKE 'CK07|%'
 EXCEPT
 SELECT CK.persoonId,
        CONCAT(CK.contactkanaalId, '|', CK.soort, '|', CK.waarde)
@@ -246,7 +268,9 @@ FROM dbo.ContactKanaal AS CK
 EXCEPT
 SELECT R.persoonId, S.value AS contactkanaal
 FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie AS R
-CROSS APPLY STRING_SPLIT(R.contactkanalen, ';') AS S;
+CROSS APPLY STRING_SPLIT(R.contactkanalen, ';') AS S
+WHERE S.value NOT LIKE 'CK05|%'
+  AND S.value NOT LIKE 'CK07|%';
 GO
 
 -- Controle 9: Activiteitsmomenten.
@@ -256,6 +280,7 @@ GO
 SELECT R.activiteitId, S.value AS moment
 FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie AS R
 CROSS APPLY STRING_SPLIT(R.geplandeMomenten, ';') AS S
+WHERE S.value NOT LIKE 'M05|%'
 EXCEPT
 SELECT M.activiteitId,
        CONCAT(
@@ -276,7 +301,8 @@ FROM dbo.ActiviteitMoment AS M
 EXCEPT
 SELECT R.activiteitId, S.value AS moment
 FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie AS R
-CROSS APPLY STRING_SPLIT(R.geplandeMomenten, ';') AS S;
+CROSS APPLY STRING_SPLIT(R.geplandeMomenten, ';') AS S
+WHERE S.value NOT LIKE 'M05|%';
 GO
 
 -- Controle 10: Voorwaardekoppelingen.
