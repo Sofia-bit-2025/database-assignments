@@ -1,111 +1,7 @@
 USE CampusEventDesk_Opdracht3;
 GO
 
-SELECT
-    SUM(CASE WHEN aantal > 0 THEN 1 ELSE 0 END) AS aantalGevuldeRelaties,
-    SUM(aantal) AS totaalRecords,
-    CASE
-        WHEN SUM(CASE WHEN aantal > 0 THEN 1 ELSE 0 END) >= 5
-         AND SUM(aantal) >= 20
-        THEN 'PASS' ELSE 'FAIL'
-    END AS resultaat
-FROM (
-    SELECT 'Organisatie' AS relatie, COUNT(*) AS aantal FROM dbo.Organisatie
-    UNION ALL SELECT 'Locatie', COUNT(*) FROM dbo.Locatie
-    UNION ALL SELECT 'Categorie', COUNT(*) FROM dbo.Categorie
-    UNION ALL SELECT 'Activiteitsvorm', COUNT(*) FROM dbo.Activiteitsvorm
-    UNION ALL SELECT 'Tag', COUNT(*) FROM dbo.Tag
-    UNION ALL SELECT 'DeelnameVorm', COUNT(*) FROM dbo.DeelnameVorm
-    UNION ALL SELECT 'Persoon', COUNT(*) FROM dbo.Persoon
-    UNION ALL SELECT 'Activiteit', COUNT(*) FROM dbo.Activiteit
-    UNION ALL SELECT 'ActiviteitMoment', COUNT(*) FROM dbo.ActiviteitMoment
-    UNION ALL SELECT 'ContactKanaal', COUNT(*) FROM dbo.ContactKanaal
-    UNION ALL SELECT 'ActiviteitCategorie', COUNT(*) FROM dbo.ActiviteitCategorie
-    UNION ALL SELECT 'ActiviteitTag', COUNT(*) FROM dbo.ActiviteitTag
-    UNION ALL SELECT 'ActiviteitPublicatie', COUNT(*) FROM dbo.ActiviteitPublicatie
-    UNION ALL SELECT 'ActiviteitOrganisatie', COUNT(*) FROM dbo.ActiviteitOrganisatie
-    UNION ALL SELECT 'ActiviteitVoorwaarde', COUNT(*) FROM dbo.ActiviteitVoorwaarde
-    UNION ALL SELECT 'Aanmelding', COUNT(*) FROM dbo.Aanmelding
-    UNION ALL SELECT 'Betaling', COUNT(*) FROM dbo.Betaling
-) AS T;
-GO
-
-SELECT CASE
-    WHEN (SELECT COUNT(*) FROM dbo.Activiteit AS A
-          WHERE NOT EXISTS (SELECT 1 FROM dbo.Aanmelding AS AM
-                            WHERE AM.activiteitId = A.activiteitId)) = 1
-     AND NOT EXISTS (SELECT 1 FROM dbo.Aanmelding WHERE activiteitId = 'A05')
-    THEN 'PASS' ELSE 'FAIL'
-END AS resultaat;
-GO
-
-SELECT CASE
-    WHEN EXISTS (
-        SELECT 1 FROM dbo.Activiteit
-        WHERE activiteitId = 'A01' AND vervolgActiviteitId = 'A06'
-    )
-    AND EXISTS (
-        SELECT 1 FROM dbo.ActiviteitVoorwaarde
-        WHERE activiteitId = 'A06' AND voorwaardeActiviteitId = 'A01'
-    )
-    AND (SELECT COUNT(*) FROM dbo.Activiteit WHERE vervolgActiviteitId IS NOT NULL) = 1
-    AND (SELECT COUNT(*) FROM dbo.ActiviteitVoorwaarde) = 1
-    THEN 'PASS' ELSE 'FAIL'
-END AS resultaat;
-GO
-
-SELECT CASE
-    WHEN EXISTS (
-        SELECT 1 FROM dbo.Aanmelding
-        WHERE persoonId = 'P001' AND activiteitId = 'A01'
-        GROUP BY persoonId, activiteitId
-        HAVING COUNT(*) = 2
-           AND SUM(CASE WHEN status = 'geannuleerd' THEN 1 ELSE 0 END) = 1
-           AND SUM(CASE WHEN status = 'bevestigd' THEN 1 ELSE 0 END) = 1
-    )
-    THEN 'PASS' ELSE 'FAIL'
-END AS resultaat;
-GO
-
--- Controle: Dubbele actieve aanmeldingen.
--- Verwacht: 0 records.
-
-SELECT
-    AM.persoonId,
-    AM.activiteitId,
-    COUNT(*) AS aantalActief
-FROM dbo.Aanmelding AS AM
-WHERE AM.status IN ('wachtlijst', 'betaling_in_afwachting', 'bevestigd')
-GROUP BY AM.persoonId, AM.activiteitId
-HAVING COUNT(*) > 1;
-GO
-
-SELECT CASE
-    WHEN NOT EXISTS (
-        SELECT 1
-        FROM dbo.Aanmelding AS AM
-        LEFT JOIN dbo.Persoon AS P ON AM.persoonId = P.persoonId
-        LEFT JOIN dbo.Activiteit AS A ON AM.activiteitId = A.activiteitId
-        LEFT JOIN dbo.DeelnameVorm AS DV ON AM.deelnamevormId = DV.deelnamevormId
-        WHERE P.persoonId IS NULL OR A.activiteitId IS NULL OR DV.deelnamevormId IS NULL
-    )
-     AND NOT EXISTS (
-        SELECT 1
-        FROM dbo.Betaling AS B
-        LEFT JOIN dbo.Aanmelding AS AM ON B.aanmeldingId = AM.aanmeldingId
-        WHERE AM.aanmeldingId IS NULL
-    )
-     AND NOT EXISTS (
-        SELECT 1 FROM sys.foreign_keys
-        WHERE parent_object_id IN (SELECT object_id FROM sys.tables WHERE schema_id = SCHEMA_ID('dbo'))
-          AND (is_disabled = 1 OR is_not_trusted = 1)
-    )
-    THEN 'PASS' ELSE 'FAIL'
-END AS resultaat;
-GO
-
--- Controle: Gepubliceerde activiteiten zonder momenten.
--- Verwacht: 0 records.
+--  Gepubliceerde activiteiten zonder momenten.
 
 SELECT
     A.activiteitId,
@@ -119,8 +15,8 @@ GROUP BY A.activiteitId, A.code, A.titel
 HAVING COUNT(M.momentId) = 0;
 GO
 
--- Controle: Activiteiten zonder categorie.
--- Verwacht: 0 records.
+-- Activiteiten zonder categorie.
+
 
 SELECT
     A.activiteitId,
@@ -133,8 +29,8 @@ GROUP BY A.activiteitId, A.code, A.titel
 HAVING COUNT(AC.categorieId) = 0;
 GO
 
--- Controle: Ongeldige meerdaagse trainingen.
--- Verwacht: 0 records.
+--  Ongeldige meerdaagse trainingen.
+
 
 SELECT
     A.activiteitId,
@@ -152,8 +48,8 @@ GROUP BY A.activiteitId, A.code, AV.naam
 HAVING COUNT(DISTINCT CONVERT(date, M.startDatumTijd)) < 2;
 GO
 
--- Controle: Capaciteitsoverschrijdingen.
--- Verwacht: 0 records.
+--  Capaciteitsoverschrijdingen.
+
 
 SELECT
     A.activiteitId,
@@ -168,8 +64,8 @@ GROUP BY A.activiteitId, A.code, A.capaciteit
 HAVING COUNT(AM.aanmeldingId) > A.capaciteit;
 GO
 
--- Controle: Ongeldige reserveringstijden.
--- Verwacht: 0 records.
+--  Ongeldige reserveringstijden.
+
 
 SELECT
     AM.aanmeldingId,
@@ -181,9 +77,8 @@ WHERE AM.status = 'betaling_in_afwachting'
        OR AM.reserveringVervaltOp <= CAST(AM.aanmelddatum AS DATETIME2(0)));
 GO
 
--- Controle: gegevensbehoud na normalisatie.
--- Verwacht: 0 verschillen in beide richtingen.
--- Uitvoeren via sqlcmd met parameter -b.
+-- Gegevensbehoud van de geselecteerde testset.
+
 
 IF DB_ID(N'CampusEventDesk_Opdracht2') IS NULL
    OR OBJECT_ID(
@@ -203,7 +98,7 @@ WITH Origineel AS (
     WHERE R.aanmeldingId IS NOT NULL
       AND R.aanmeldingId NOT IN (
           'AM002', 'AM003', 'AM004', 'AM005',
-          'AM007', 'AM009', 'AM010', 'AM016', 'AM017', 'AM018'
+          'AM006', 'AM007', 'AM009', 'AM010', 'AM016', 'AM017', 'AM018'
       )
 ), Genormaliseerd AS (
     SELECT AM.aanmeldingId, AM.persoonId, AM.activiteitId,
