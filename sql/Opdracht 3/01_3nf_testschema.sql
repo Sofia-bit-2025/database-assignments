@@ -1,5 +1,4 @@
--- Eenmalig uitvoeren via sqlcmd met parameter -b.
--- Stop wanneer de database al bestaat.
+
 
 USE master;
 GO
@@ -14,7 +13,7 @@ GO
 USE CampusEventDesk_Opdracht3;
 GO
 
--- Vereiste sessie-instellingen voor de gefilterde index.
+-- Vereiste sessie instellingen voor de gefilterde index.
 SET ANSI_NULLS ON;
 SET ANSI_PADDING ON;
 SET ANSI_WARNINGS ON;
