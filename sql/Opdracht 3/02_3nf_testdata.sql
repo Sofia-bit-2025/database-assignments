@@ -38,7 +38,6 @@ BEGIN TRY
         (locatieId, aanduiding)
     VALUES
         (N'L01', N'Gebouw A - lokaal 1.01'),
-        (N'L02', N'Aula'),
         (N'L03', N'ICT-lab 2.14'),
         (N'L04', N'Innovatielab');
 
@@ -53,7 +52,6 @@ BEGIN TRY
         (activiteitsvormId, naam)
     VALUES
         (N'AV01', N'workshop'),
-        (N'AV02', N'gastlezing'),
         (N'AV03', N'meerdaagse training'),
         (N'AV04', N'hybride bijeenkomst');
 
@@ -61,14 +59,12 @@ BEGIN TRY
         (tagId, trefwoord)
     VALUES
         (N'T01', N'beginner'),
-        (N'T02', N'hybride'),
-        (N'T03', N'gevorderd');
+        (N'T02', N'hybride');
 
     INSERT INTO dbo.DeelnameVorm
         (deelnamevormId, naam)
     VALUES
         (N'DV01', N'gratis'),
-        (N'DV02', N'early bird'),
         (N'DV03', N'betaald');
 
     INSERT INTO dbo.Persoon
@@ -78,7 +74,6 @@ BEGIN TRY
         (N'P001', N'Nora de Vries', N'StudentDeelnemer', N'S26001', NULL, NULL),
         (N'P002', N'Yassin El Amrani', N'StudentDeelnemer', N'S26002', NULL, NULL),
         (N'P003', N'Mila Jansen', N'MedewerkerDeelnemer', NULL, N'M26001', NULL),
-        (N'P004', N'Amir Rahimi', N'ExterneDeelnemer', NULL, NULL, N'TechLab'),
         (N'P005', N'Lisa de Boer', N'MedewerkerDeelnemer', NULL, N'M26002', NULL),
         (N'P006', N'Noah Peters', N'ExterneDeelnemer', NULL, NULL, N'DataCo');
 
@@ -87,10 +82,6 @@ BEGIN TRY
          publicatieStatus, locatieId, activiteitsvormId,
          vervolgActiviteitId)
     VALUES
-        (N'A02', N'EVT002', N'Onderzoeksgastlezing',
-         N'Gastlezing over praktijkgericht onderzoek',
-         80, N'gepubliceerd', N'L02', N'AV02', NULL),
-
         (N'A03', N'EVT003', N'Softwaretraining',
          N'Meerdaagse training softwareontwikkeling',
          25, N'gepubliceerd', N'L03', N'AV03', NULL),
@@ -115,7 +106,6 @@ BEGIN TRY
         (momentId, startDatumTijd, eindDatumTijd, activiteitId)
     VALUES
         (N'M01', N'2026-11-10T09:00:00', N'2026-11-10T12:00:00', N'A01'),
-        (N'M02', N'2026-11-15T14:00:00', N'2026-11-15T16:00:00', N'A02'),
         (N'M03', N'2026-11-20T09:00:00', N'2026-11-20T16:00:00', N'A03'),
         (N'M04', N'2026-11-21T09:00:00', N'2026-11-21T16:00:00', N'A03'),
         (N'M06', N'2026-12-01T10:00:00', N'2026-12-01T13:00:00', N'A04'),
@@ -128,7 +118,6 @@ BEGIN TRY
         (N'CK02', N'telefoon', N'0611111111', N'P001'),
         (N'CK03', N'e-mail', N'yassin.elamrani@example.nl', N'P002'),
         (N'CK04', N'e-mail', N'mila.jansen@example.nl', N'P003'),
-        (N'CK06', N'e-mail', N'amir.rahimi@example.nl', N'P004'),
         (N'CK08', N'e-mail', N'lisa.deboer@example.nl', N'P005'),
         (N'CK09', N'e-mail', N'noah.peters@example.nl', N'P006');
 
@@ -137,7 +126,6 @@ BEGIN TRY
     VALUES
         (N'A01', N'C01'),
         (N'A01', N'C02'),
-        (N'A02', N'C02'),
         (N'A03', N'C01'),
         (N'A04', N'C01'),
         (N'A05', N'C01'),
@@ -148,9 +136,7 @@ BEGIN TRY
     VALUES
         (N'A01', N'T01'),
         (N'A01', N'T02'),
-        (N'A03', N'T01'),
-        (N'A04', N'T03'),
-        (N'A06', N'T01');
+        (N'A03', N'T01');
 
     INSERT INTO dbo.ActiviteitPublicatie
         (organisatieId, activiteitId)
@@ -159,7 +145,6 @@ BEGIN TRY
         (N'O01', N'A03'),
         (N'O01', N'A04'),
         (N'O01', N'A06'),
-        (N'O02', N'A02'),
         (N'O02', N'A04');
 
     INSERT INTO dbo.ActiviteitOrganisatie
@@ -169,7 +154,6 @@ BEGIN TRY
         (N'O01', N'A03'),
         (N'O01', N'A05'),
         (N'O01', N'A06'),
-        (N'O02', N'A02'),
         (N'O02', N'A04'),
         (N'O03', N'A04');
 
@@ -185,8 +169,6 @@ BEGIN TRY
     VALUES
         (N'AM001', N'2026-09-20', N'geannuleerd',
          NULL, N'P001', N'A01', N'DV01'),
-        (N'AM006', N'2026-09-25', N'bevestigd',
-         NULL, N'P003', N'A02', N'DV02'),
         (N'AM008', N'2026-09-27', N'bevestigd',
          NULL, N'P002', N'A03', N'DV01'),
         (N'AM011', N'2026-09-30', N'bevestigd',
@@ -203,7 +185,6 @@ BEGIN TRY
     INSERT INTO dbo.Betaling
         (betalingId, aanmeldingId, betaalstatus)
     VALUES
-        (N'B004', N'AM006', N'betaald'),
         (N'B008', N'AM012', N'betaald'),
         (N'B009', N'AM015', N'in_behandeling');
 
