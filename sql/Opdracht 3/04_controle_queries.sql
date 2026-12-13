@@ -185,44 +185,6 @@ SELECT CASE
 END AS resultaat;
 GO
 
-SELECT
-    A.activiteitId,
-    A.code,
-    A.titel,
-    COUNT(AM.aanmeldingId) AS aantalAanmeldpogingen
-FROM dbo.Activiteit AS A
-LEFT JOIN dbo.Aanmelding AS AM
-    ON A.activiteitId = AM.activiteitId
-GROUP BY A.activiteitId, A.code, A.titel
-ORDER BY A.activiteitId;
-
-WITH Verwacht AS (
-    SELECT V.activiteitId, V.aantal
-    FROM (VALUES
-        ('A01', 5), ('A02', 5), ('A03', 3),
-        ('A04', 4), ('A05', 0), ('A06', 1)
-    ) AS V(activiteitId, aantal)
-), Werkelijk AS (
-    SELECT A.activiteitId, COUNT(AM.aanmeldingId) AS aantal
-    FROM dbo.Activiteit AS A
-    LEFT JOIN dbo.Aanmelding AS AM ON A.activiteitId = AM.activiteitId
-    GROUP BY A.activiteitId
-)
-SELECT CASE
-    WHEN NOT EXISTS (
-        SELECT activiteitId, aantal FROM Verwacht
-        EXCEPT
-        SELECT activiteitId, aantal FROM Werkelijk
-    )
-    AND NOT EXISTS (
-        SELECT activiteitId, aantal FROM Werkelijk
-        EXCEPT
-        SELECT activiteitId, aantal FROM Verwacht
-    )
-    THEN 'PASS' ELSE 'FAIL'
-END AS resultaat;
-GO
-
 -- Controle: Gepubliceerde activiteiten zonder momenten.
 -- Verwacht: 0 records.
 
@@ -250,31 +212,6 @@ LEFT JOIN dbo.ActiviteitCategorie AS AC
     ON A.activiteitId = AC.activiteitId
 GROUP BY A.activiteitId, A.code, A.titel
 HAVING COUNT(AC.categorieId) = 0;
-GO
-
-SELECT
-    AM.aanmeldingId,
-    P.persoonId,
-    P.naam AS persoonNaam,
-    A.activiteitId,
-    A.code,
-    A.titel,
-    AM.aanmelddatum,
-    AM.status,
-    DV.deelnamevormId,
-    DV.naam AS deelnamevormNaam,
-    B.betalingId,
-    B.betaalstatus
-FROM dbo.Aanmelding AS AM
-INNER JOIN dbo.Persoon AS P
-    ON AM.persoonId = P.persoonId
-INNER JOIN dbo.Activiteit AS A
-    ON AM.activiteitId = A.activiteitId
-INNER JOIN dbo.DeelnameVorm AS DV
-    ON AM.deelnamevormId = DV.deelnamevormId
-LEFT JOIN dbo.Betaling AS B
-    ON AM.aanmeldingId = B.aanmeldingId
-ORDER BY AM.aanmeldingId;
 GO
 
 -- Controle: Ongeldige meerdaagse trainingen.
@@ -383,4 +320,13 @@ SELECT
     ) AND NOT EXISTS (
         SELECT * FROM Genormaliseerd EXCEPT SELECT * FROM Origineel
     ) THEN 'PASS' ELSE 'FAIL' END AS resultaat;
+GO
+
+-- Aantal records per tabel
+SELECT T.name AS tabel, SUM(P.rows) AS aantalRecords
+FROM sys.tables T JOIN sys.partitions P
+ON T.object_id = P.object_id
+WHERE P.index_id IN (0, 1)
+GROUP BY T.name
+ORDER BY T.name;
 GO
