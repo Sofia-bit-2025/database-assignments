@@ -192,68 +192,29 @@ BEGIN TRY
     VALUES
         (N'AM001', N'2026-09-20', N'geannuleerd',
          NULL, N'P001', N'A01', N'DV01'),
-
-        (N'AM002', N'2026-09-21', N'bevestigd',
-         NULL, N'P002', N'A01', N'DV02'),
-
-        (N'AM003', N'2026-09-22', N'bevestigd',
-         NULL, N'P003', N'A01', N'DV03'),
-
-        (N'AM004', N'2026-09-23', N'bevestigd',
-         NULL, N'P004', N'A01', N'DV03'),
-
-        (N'AM005', N'2026-09-24', N'bevestigd',
-         NULL, N'P001', N'A02', N'DV01'),
-
         (N'AM006', N'2026-09-25', N'bevestigd',
          NULL, N'P003', N'A02', N'DV02'),
-
-        (N'AM007', N'2026-09-26', N'bevestigd',
-         NULL, N'P005', N'A02', N'DV03'),
-
         (N'AM008', N'2026-09-27', N'bevestigd',
          NULL, N'P002', N'A03', N'DV01'),
-
-        (N'AM009', N'2026-09-28', N'bevestigd',
-         NULL, N'P004', N'A03', N'DV02'),
-
-        (N'AM010', N'2026-09-29', N'bevestigd',
-         NULL, N'P006', N'A03', N'DV03'),
-
         (N'AM011', N'2026-09-30', N'bevestigd',
          NULL, N'P001', N'A04', N'DV01'),
-
         (N'AM012', N'2026-10-01', N'bevestigd',
          NULL, N'P005', N'A04', N'DV03'),
-
         (N'AM013', N'2026-10-02', N'bevestigd',
          NULL, N'P001', N'A01', N'DV01'),
-
         (N'AM014', N'2026-10-03', N'wachtlijst',
          NULL, N'P006', N'A04', N'DV01'),
-
         (N'AM015', N'2026-10-22', N'betaling_in_afwachting',
          N'2026-11-05T18:00:00', N'P003', N'A06', N'DV03'),
-
         (N'AM016', N'2026-10-04', N'geannuleerd',
          NULL, N'P006', N'A02', N'DV03'),
-
         (N'AM017', N'2026-10-05', N'geannuleerd',
-         NULL, N'P004', N'A02', N'DV03'),
-
-        (N'AM018', N'2026-10-06', N'wachtlijst',
-         NULL, N'P002', N'A04', N'DV01');
+         NULL, N'P004', N'A02', N'DV03');
 
     INSERT INTO dbo.Betaling
         (betalingId, aanmeldingId, betaalstatus)
     VALUES
-        (N'B001', N'AM002', N'betaald'),
-        (N'B002', N'AM003', N'betaald'),
-        (N'B003', N'AM004', N'betaald'),
         (N'B004', N'AM006', N'betaald'),
-        (N'B005', N'AM007', N'betaald'),
-        (N'B006', N'AM009', N'betaald'),
-        (N'B007', N'AM010', N'betaald'),
         (N'B008', N'AM012', N'betaald'),
         (N'B009', N'AM015', N'in_behandeling'),
         (N'B010', N'AM016', N'mislukt'),
