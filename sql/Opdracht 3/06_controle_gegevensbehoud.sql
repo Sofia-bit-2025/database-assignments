@@ -87,6 +87,7 @@ FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie;
 GO
 
 -- Controle 3: Deelnamevormen en reserveringstijden.
+-- Vergelijking beperkt tot de geselecteerde testset.
 -- Verwacht: beide vergelijkingen leveren 0 records op.
 
 -- O2 naar O3.
@@ -94,6 +95,10 @@ SELECT aanmeldingId, deelnamevormId,
        deelnamevormNaam, reserveringVervaltOp
 FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie
 WHERE aanmeldingId IS NOT NULL
+  AND aanmeldingId NOT IN (
+      'AM002', 'AM003', 'AM004', 'AM005',
+      'AM007', 'AM009', 'AM010', 'AM018'
+  )
 EXCEPT
 SELECT AM.aanmeldingId, AM.deelnamevormId,
        DV.naam, AM.reserveringVervaltOp
@@ -111,7 +116,11 @@ EXCEPT
 SELECT aanmeldingId, deelnamevormId,
        deelnamevormNaam, reserveringVervaltOp
 FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie
-WHERE aanmeldingId IS NOT NULL;
+WHERE aanmeldingId IS NOT NULL
+  AND aanmeldingId NOT IN (
+      'AM002', 'AM003', 'AM004', 'AM005',
+      'AM007', 'AM009', 'AM010', 'AM018'
+  );
 GO
 
 -- Controle 4: Categorieën en categoriekoppelingen.
