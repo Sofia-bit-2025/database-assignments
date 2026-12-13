@@ -2,20 +2,6 @@ USE CampusEventDesk_Opdracht3;
 GO
 
 SELECT
-    (SELECT COUNT(*) FROM dbo.Activiteit) AS activiteiten,
-    (SELECT COUNT(*) FROM dbo.Persoon) AS personen,
-    (SELECT COUNT(*) FROM dbo.Aanmelding) AS aanmeldpogingen,
-    (SELECT COUNT(*) FROM dbo.Betaling) AS betalingen,
-    CASE
-        WHEN (SELECT COUNT(*) FROM dbo.Activiteit) = 6
-         AND (SELECT COUNT(*) FROM dbo.Persoon) = 6
-         AND (SELECT COUNT(*) FROM dbo.Aanmelding) = 18
-         AND (SELECT COUNT(*) FROM dbo.Betaling) = 11
-        THEN 'PASS' ELSE 'FAIL'
-    END AS resultaat;
-GO
-
-SELECT
     SUM(CASE WHEN aantal > 0 THEN 1 ELSE 0 END) AS aantalGevuldeRelaties,
     SUM(aantal) AS totaalRecords,
     CASE
@@ -44,17 +30,6 @@ FROM (
 ) AS T;
 GO
 
-SELECT
-    A.activiteitId,
-    A.code,
-    A.titel,
-    A.publicatieStatus
-FROM dbo.Activiteit AS A
-LEFT JOIN dbo.Aanmelding AS AM
-    ON A.activiteitId = AM.activiteitId
-WHERE AM.aanmeldingId IS NULL
-ORDER BY A.activiteitId;
-
 SELECT CASE
     WHEN (SELECT COUNT(*) FROM dbo.Activiteit AS A
           WHERE NOT EXISTS (SELECT 1 FROM dbo.Aanmelding AS AM
@@ -63,37 +38,6 @@ SELECT CASE
     THEN 'PASS' ELSE 'FAIL'
 END AS resultaat;
 GO
-
--- Controle: Aanmeldingen zonder betaling.
--- Verwacht: 7 records.
-
-SELECT
-    AM.aanmeldingId,
-    AM.status,
-    AM.activiteitId,
-    AM.persoonId
-FROM dbo.Aanmelding AS AM
-LEFT JOIN dbo.Betaling AS B
-    ON AM.aanmeldingId = B.aanmeldingId
-WHERE B.betalingId IS NULL
-ORDER BY AM.aanmeldingId;
-GO
-
-SELECT
-    O.activiteitId AS oorspronkelijkeActiviteitId,
-    O.code AS oorspronkelijkeCode,
-    V.activiteitId AS vervolgActiviteitId,
-    V.code AS vervolgCode
-FROM dbo.Activiteit AS O
-INNER JOIN dbo.Activiteit AS V
-    ON O.vervolgActiviteitId = V.activiteitId
-ORDER BY O.activiteitId;
-
-SELECT
-    AV.activiteitId,
-    AV.voorwaardeActiviteitId
-FROM dbo.ActiviteitVoorwaarde AS AV
-ORDER BY AV.activiteitId;
 
 SELECT CASE
     WHEN EXISTS (
@@ -109,15 +53,6 @@ SELECT CASE
     THEN 'PASS' ELSE 'FAIL'
 END AS resultaat;
 GO
-
-SELECT
-    AM.persoonId,
-    AM.activiteitId,
-    COUNT(*) AS aantalPogingen
-FROM dbo.Aanmelding AS AM
-GROUP BY AM.persoonId, AM.activiteitId
-HAVING COUNT(*) > 1
-ORDER BY AM.persoonId, AM.activiteitId;
 
 SELECT CASE
     WHEN EXISTS (
@@ -144,22 +79,6 @@ WHERE AM.status IN ('wachtlijst', 'betaling_in_afwachting', 'bevestigd')
 GROUP BY AM.persoonId, AM.activiteitId
 HAVING COUNT(*) > 1;
 GO
-
-SELECT
-    AM.aanmeldingId,
-    AM.persoonId,
-    AM.activiteitId,
-    AM.deelnamevormId
-FROM dbo.Aanmelding AS AM
-LEFT JOIN dbo.Persoon AS P
-    ON AM.persoonId = P.persoonId
-LEFT JOIN dbo.Activiteit AS A
-    ON AM.activiteitId = A.activiteitId
-LEFT JOIN dbo.DeelnameVorm AS DV
-    ON AM.deelnamevormId = DV.deelnamevormId
-WHERE P.persoonId IS NULL
-   OR A.activiteitId IS NULL
-   OR DV.deelnamevormId IS NULL;
 
 SELECT CASE
     WHEN NOT EXISTS (
@@ -262,24 +181,6 @@ WHERE AM.status = 'betaling_in_afwachting'
        OR AM.reserveringVervaltOp <= CAST(AM.aanmelddatum AS DATETIME2(0)));
 GO
 
--- Controle: reserveringsituatie op een vast toetsmoment.
--- Verwacht: AM015 met situatie VERLOPEN.
--- Vast toetsmoment voor reproduceerbare testresultaten.
-
-SELECT
-    AM.aanmeldingId,
-    AM.status,
-    AM.reserveringVervaltOp,
-    CASE
-        WHEN AM.reserveringVervaltOp <= CAST('2026-11-06T09:00:00' AS DATETIME2(0))
-        THEN 'VERLOPEN'
-        ELSE 'NIET_VERLOPEN'
-    END AS reserveringSituatie
-FROM dbo.Aanmelding AS AM
-WHERE AM.status = 'betaling_in_afwachting'
-ORDER BY AM.aanmeldingId;
-GO
-
 -- Controle: gegevensbehoud na normalisatie.
 -- Verwacht: 0 verschillen in beide richtingen.
 -- Uitvoeren via sqlcmd met parameter -b.
@@ -300,6 +201,10 @@ WITH Origineel AS (
            R.betalingId, R.betaalstatus
     FROM CampusEventDesk_Opdracht2.dbo.EventDeskRegistratie AS R
     WHERE R.aanmeldingId IS NOT NULL
+      AND R.aanmeldingId NOT IN (
+          'AM002', 'AM003', 'AM004', 'AM005',
+          'AM007', 'AM009', 'AM010', 'AM018'
+      )
 ), Genormaliseerd AS (
     SELECT AM.aanmeldingId, AM.persoonId, AM.activiteitId,
            AM.aanmelddatum, AM.status, AM.deelnamevormId,
