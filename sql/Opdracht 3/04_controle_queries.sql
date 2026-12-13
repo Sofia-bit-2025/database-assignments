@@ -203,7 +203,7 @@ WITH Origineel AS (
     WHERE R.aanmeldingId IS NOT NULL
       AND R.aanmeldingId NOT IN (
           'AM002', 'AM003', 'AM004', 'AM005',
-          'AM007', 'AM009', 'AM010', 'AM018'
+          'AM007', 'AM009', 'AM010', 'AM016', 'AM017', 'AM018'
       )
 ), Genormaliseerd AS (
     SELECT AM.aanmeldingId, AM.persoonId, AM.activiteitId,
