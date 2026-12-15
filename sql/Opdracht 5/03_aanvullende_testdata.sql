@@ -80,3 +80,29 @@ AND deelnamevormId = 'DV03';
 
 COMMIT TRANSACTION;
 GO
+
+-- Extra testdata UNION capaciteitscontrolelijst
+-- Doel: vol zonder wachtlijst, wachtlijst zonder vol, en vol met wachtlijst (A04).
+SET QUOTED_IDENTIFIER ON;
+SET XACT_ABORT ON;
+
+BEGIN TRANSACTION;
+
+-- Volle activiteit zonder wachtlijst (capaciteit 1)
+INSERT INTO dbo.Activiteit (activiteitId, code, titel, beschrijving, capaciteit, publicatieStatus, locatieId, activiteitsvormId, vervolgActiviteitId)
+VALUES ('A06', 'EVT006', N'Korte demo-sessie', N'Demo met beperkte capaciteit voor UNION-controle', 1, 'concept', 'L04', 'AV05', NULL);
+
+INSERT INTO dbo.ActiviteitMoment (momentId, startDatumTijd, eindDatumTijd, activiteitId)
+VALUES ('M08', '2027-02-01T09:00:00', '2027-02-01T09:30:00', 'A06');
+
+UPDATE dbo.Activiteit
+SET publicatieStatus = 'gepubliceerd'
+WHERE activiteitId = 'A06';
+
+INSERT INTO dbo.Aanmelding (aanmeldingId, aanmelddatum, status, reserveringVervaltOp, persoonId, activiteitId, deelnamevormId)
+VALUES
+    ('AM022', '2026-10-26', 'bevestigd', NULL, 'P006', 'A06', 'DV01'),
+    ('AM023', '2026-10-26', 'wachtlijst', NULL, 'P005', 'A02', 'DV01');
+
+COMMIT TRANSACTION;
+GO
