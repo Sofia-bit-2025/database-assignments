@@ -2,6 +2,8 @@ USE [CampusEventDesk_Opdracht5];
 GO
 
 -- 1 Deelnemersoverzicht
+-- UNION ALL, omdat elk deelnemertype een eigen filter heeft. Er kunnen dus geen dubbele rijen ontstaan,
+-- en UNION ALL is sneller omdat er geen controle op dubbelen nodig is.
 SELECT persoonId, naam, typeDeelnemer, studentnummer AS kenmerk
 FROM Persoon
 WHERE typeDeelnemer = 'StudentDeelnemer'
@@ -20,6 +22,7 @@ WHERE typeDeelnemer = 'ExterneDeelnemer'
 ORDER BY persoonId;
 
 -- 2 Activiteitenoverzicht
+-- UNION ALL, omdat iedere activiteitsvorm een unieke naam heeft. De selecties overlappen dus niet.
 SELECT A.activiteitId, A.titel, V.naam AS activiteitsvorm, A.capaciteit
 FROM Activiteit A
 JOIN Activiteitsvorm V
@@ -44,6 +47,8 @@ WHERE V.naam = 'workshop'
 ORDER BY activiteitId;
 
 -- 3 Capaciteitscontrolelijst
+-- UNION, omdat een activiteit tegelijk volgeboekt kan zijn en een wachtlijst kan hebben (A04).
+-- UNION haalt de dubbele rij eruit.
 SELECT A.activiteitId, A.titel, A.capaciteit
 FROM Activiteit A
 JOIN Aanmelding AM
