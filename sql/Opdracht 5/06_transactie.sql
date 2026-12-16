@@ -1,7 +1,7 @@
 
 -- Opnieuw aanmelden na annulering, betalen en bevestigen
--- COMMIT-test: @betalingId = 'B012'
--- ROLLBACK-test: @betalingId = 'B008'
+-- COMMIT test: @betalingId = 'B012'
+-- ROLLBACK test: @betalingId = 'B008'
 
 USE [CampusEventDesk_Opdracht5];
 
