@@ -55,11 +55,6 @@ BEGIN
         RETURN;
     END;
 
-    -- tussencontrole
-    SELECT *
-    FROM Aanmelding
-    WHERE aanmeldingId = @nieuweAanmeldingId;
-
     -- 2 betaling registreren
     INSERT INTO Betaling (betalingId, aanmeldingId, betaalstatus)
     VALUES (@betalingId, @nieuweAanmeldingId, 'in_behandeling');
