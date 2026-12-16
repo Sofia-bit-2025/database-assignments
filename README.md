@@ -92,16 +92,18 @@ Voer na elke uitvoering `07` uit om het resultaat te controleren.
 
 ### Opdracht 6
 
-Opdracht 6 gebruikt dezelfde basis als Opdracht 5, maar in `CampusEventDesk_Opdracht6`. Maak die database aan door `01` t/m `03` van Opdracht 5 uit te voeren met de databasenaam vervangen:
+Opdracht 6 gebruikt dezelfde basis als Opdracht 5, maar in `CampusEventDesk_Opdracht6`. Maak die database aan door `01` en `02` van Opdracht 5 uit te voeren met de databasenaam vervangen:
 
 ```bash
-for f in 01_create_tables_eventdesk_opdracht5 02_insert_testdata 03_aanvullende_testdata; do
+for f in 01_create_tables_eventdesk_opdracht5 02_insert_testdata; do
   sed 's/CampusEventDesk_Opdracht5/CampusEventDesk_Opdracht6/g' "sql/Opdracht 5/$f.sql" |
   docker exec -i -e SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" eventdesk-sql \
     /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -I -b
 done
 ```
 
-Voer daarna `00` t/m `05` van Opdracht 6 uit.
+Voer daarna `00` t/m `05` van Opdracht 6 uit. `00_voorbereiding.sql` vult de aanvullende testdata aan die Opdracht 6 nodig heeft.
 
-`04_tests.sql` bevat tests die bewust een fout geven (test 2 en test 4). Voer dit bestand daarom uit zonder `-b`, anders stopt het na test 2.
+`04_tests.sql` bevat tests die bewust een fout geven (test 2 en test 4). Voer dit bestand uit in DBeaver, zodat je alle vier de tests in één keer ziet.
+
+Via `sqlcmd` lukt dat niet: na de fout in test 2 meldt de ODBC-client `Invalid cursor state` en slaat hij de rest van het bestand over. Dat ligt aan de client, niet aan de SQL. Wil je toch de terminal gebruiken, voer de tests dan per blok uit.
