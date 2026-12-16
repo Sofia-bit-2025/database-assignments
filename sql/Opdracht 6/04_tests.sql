@@ -168,3 +168,19 @@ SET status = 'bevestigd', aanmelddatum = '2026-10-04'
 WHERE aanmeldingId IN ('AM011', 'AM014');
 GO
 
+PRINT 'Test 4 - Na UPDATE';
+
+SELECT *
+FROM vw_AanmeldingBetaling
+WHERE aanmeldingId IN ('AM011', 'AM014')
+ORDER BY aanmeldingId;
+
+SELECT A.activiteitId, A.capaciteit, COUNT(AM.aanmeldingId) AS bezetting
+FROM Activiteit A
+JOIN Aanmelding AM
+ON A.activiteitId = AM.activiteitId
+WHERE A.activiteitId = 'A04'
+AND AM.status IN ('bevestigd', 'betaling_in_afwachting')
+GROUP BY A.activiteitId, A.capaciteit;
+GO
+
