@@ -48,4 +48,4 @@ docker exec -i -e SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" eventdesk-sql \
 
 Elke opdracht staat in `sql/Opdracht N/` en gebruikt een eigen database `CampusEventDesk_OpdrachtN`. Draai de bestanden per opdracht in numerieke volgorde, vanaf een lege server. Bestaat de database al, dan stopt bestand `01` met een fout.
 
-Opdracht 3 vergelijkt in `04_controle_queries.sql` met de database van Opdracht 2, dus draai Opdracht 2 eerst.
+
