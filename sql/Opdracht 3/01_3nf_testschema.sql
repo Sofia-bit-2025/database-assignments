@@ -204,6 +204,7 @@ CREATE TABLE dbo.Aanmelding (
     activiteitId VARCHAR(10) NOT NULL
         REFERENCES dbo.Activiteit(activiteitId),
     deelnamevormId VARCHAR(10) NOT NULL
+    
         REFERENCES dbo.DeelnameVorm(deelnamevormId),
 
     CONSTRAINT CK_Aanmelding_Reservering CHECK (
