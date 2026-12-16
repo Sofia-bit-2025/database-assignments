@@ -51,6 +51,10 @@ BEGIN TRY
     AND (aanmelddatum <> '2026-10-01' OR deelnamevormId <> 'DV02');
 
     -- 8 Ontbrekende aanmeldingen toegevoegd
+    IF NOT EXISTS (SELECT 1 FROM Aanmelding WHERE aanmeldingId = 'AM014')
+        INSERT INTO Aanmelding (aanmeldingId, aanmelddatum, status, reserveringVervaltOp, persoonId, activiteitId, deelnamevormId)
+        VALUES ('AM014', '2026-10-03', 'wachtlijst', NULL, 'P006', 'A04', 'DV01');
+
     IF NOT EXISTS (SELECT 1 FROM Aanmelding WHERE aanmeldingId = 'AM020')
         INSERT INTO Aanmelding (aanmeldingId, aanmelddatum, status, reserveringVervaltOp, persoonId, activiteitId, deelnamevormId)
         VALUES ('AM020', '2026-12-11', 'bevestigd', NULL, 'P001', 'A02', 'DV03');
