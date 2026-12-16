@@ -5,10 +5,6 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- Oude trigger verwijderd
-DROP TRIGGER IF EXISTS dbo.TR_Aanmelding_BevestigingBetaling;
-GO
-
 -- Capaciteitsoverschrijding voorkomen
 CREATE OR ALTER TRIGGER dbo.TR_Aanmelding_Capaciteit
 ON dbo.Aanmelding
